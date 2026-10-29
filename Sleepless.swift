@@ -58,7 +58,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem.separator())
 
         // Duration picker
-        let durationHeader = NSMenuItem(title: "Duration:", action: nil, keyEquivalent: "")
+        let durationHeader = NSMenuItem(title: "Keep Awake For:", action: nil, keyEquivalent: "")
         durationHeader.isEnabled = false
         menu.addItem(durationHeader)
 
@@ -99,11 +99,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         sender.state = .on
 
-        // If already active, restart with new duration
-        if isActive {
-            deactivate()
-            activate()
-        }
+        // Selecting a duration starts keeping awake right away
+        // (restarting the countdown if already active)
+        deactivate()
+        activate()
     }
 
     @objc private func quitApp() {
