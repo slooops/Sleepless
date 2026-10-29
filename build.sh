@@ -18,7 +18,7 @@ echo "Compiling Sleepless..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Compile straight into the bundle so no stray binary is left in the repo.
-swiftc -O -o "$APP/Contents/MacOS/Sleepless" Sleepless.swift -framework AppKit -framework IOKit
+swiftc -O -target "$(uname -m)-apple-macos${MIN_MACOS}" -o "$APP/Contents/MacOS/Sleepless" Sleepless.swift -framework AppKit -framework IOKit
 
 # --- App icon: compile Icons/*.png into AppIcon.icns (skipped if Icons/ absent) ---
 ICON_KEY=""
