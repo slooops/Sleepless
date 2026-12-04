@@ -3,13 +3,13 @@
 # Compiles the binary, assembles a complete bundle (Info.plist + icon),
 # then ad-hoc signs it so it runs on ANY Mac without the Gatekeeper
 # "damaged / can't be opened" block. Needs only the Xcode Command Line
-# Tools (swiftc, iconutil, codesign) — full Xcode is NOT required.
+# Tools (swiftc, codesign); full Xcode is only needed to build in the icon.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 
-APP="Sleepless.app"
+APP="build.noindex/Sleepless.app"   # .noindex keeps this copy out of Spotlight, so only the installed one shows up
 BUNDLE_ID="com.jasloop.sleepless"
 VERSION="1.0"
 MIN_MACOS="13.0"
@@ -20,26 +20,20 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Compile straight into the bundle so no stray binary is left in the repo.
 swiftc -O -target "$(uname -m)-apple-macos${MIN_MACOS}" -o "$APP/Contents/MacOS/Sleepless" Sleepless.swift -framework AppKit -framework IOKit
 
-# --- App icon: compile Icons/*.png into AppIcon.icns (skipped if Icons/ absent) ---
+# --- App icon: compile Sleepless.icon (Icon Composer) — needs full Xcode, skipped otherwise ---
 ICON_KEY=""
-if [ -d Icons ]; then
+if xcrun --find actool >/dev/null 2>&1; then
   echo "Building app icon..."
-  ISET="$(mktemp -d)/AppIcon.iconset"
-  mkdir -p "$ISET"
-  cp Icons/icon_16x16.png     "$ISET/icon_16x16.png"
-  cp Icons/icon_32x32.png     "$ISET/icon_16x16@2x.png"
-  cp Icons/icon_32x32.png     "$ISET/icon_32x32.png"
-  cp Icons/icon_64x64.png     "$ISET/icon_32x32@2x.png"
-  cp Icons/icon_128x128.png   "$ISET/icon_128x128.png"
-  cp Icons/icon_256x256.png   "$ISET/icon_128x128@2x.png"
-  cp Icons/icon_256x256.png   "$ISET/icon_256x256.png"
-  cp Icons/icon_512x512.png   "$ISET/icon_256x256@2x.png"
-  cp Icons/icon_512x512.png   "$ISET/icon_512x512.png"
-  cp Icons/icon_1024x1024.png "$ISET/icon_512x512@2x.png"
-  iconutil -c icns "$ISET" -o "$APP/Contents/Resources/AppIcon.icns"
+  xcrun actool "$DIR/Sleepless.icon" --compile "$DIR/$APP/Contents/Resources" --platform macosx \
+    --minimum-deployment-target "$MIN_MACOS" --app-icon Sleepless \
+    --output-partial-info-plist "$(mktemp)" >/dev/null
   ICON_KEY="    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
+    <string>Sleepless</string>
+    <key>CFBundleIconName</key>
+    <string>Sleepless</string>
 "
+else
+  echo "Skipping app icon (full Xcode not installed)"
 fi
 
 echo "Writing Info.plist..."
@@ -81,5 +75,5 @@ codesign --verify --strict "$APP" && echo "  signature valid"
 echo ""
 echo "Built $APP  (ad-hoc signed$( [ -n "$ICON_KEY" ] && echo ", with icon" ))"
 echo ""
-echo "To install:  cp -r $APP /Applications/"
+echo "To install:  rm -rf /Applications/Sleepless.app && cp -R $APP /Applications/"
 echo "Login item:  System Settings > General > Login Items > add Sleepless"

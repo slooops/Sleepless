@@ -23,7 +23,7 @@ A tiny macOS menu bar app that keeps your Mac awake. No Electron, no dependencie
 git clone https://github.com/slooops/Sleepless.git
 cd Sleepless
 ./build.sh
-cp -r Sleepless.app /Applications/
+cp -R build.noindex/Sleepless.app /Applications/
 ```
 
 ### Start on login
@@ -43,7 +43,7 @@ When you stop keeping awake (or the timer runs out), the assertion is released a
 
 ## Building
 
-Just run `./build.sh`. It compiles a single Swift file with `swiftc` — no Xcode project needed.
+Just run `./build.sh`. It compiles a single Swift file with `swiftc` — no Xcode project needed. The app icon is an Icon Composer file (`Sleepless.icon`) and is only built in when full Xcode is installed.
 
 If you want to open it in Xcode, just open `Sleepless.swift` directly.
 

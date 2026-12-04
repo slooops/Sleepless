@@ -1,6 +1,6 @@
 # Build artifacts
 Sleepless
-Sleepless.app/
+build.noindex/
 *.o
 *.d
 
