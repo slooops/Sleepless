@@ -11,7 +11,7 @@ cd "$DIR"
 
 APP="build.noindex/Sleepless.app"   # .noindex keeps this copy out of Spotlight, so only the installed one shows up
 BUNDLE_ID="com.jasloop.sleepless"
-VERSION="1.0"
+VERSION="1.1"
 MIN_MACOS="13.0"
 
 echo "Compiling Sleepless..."

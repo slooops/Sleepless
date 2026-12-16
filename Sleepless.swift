@@ -7,6 +7,73 @@ import IOKit.pwr_mgt
 // Uses IOPMAssertion (the native macOS power management API) — no subprocess needed.
 // App Store compatible: works fully within the app sandbox.
 
+// MARK: - Icon
+// The app icon's crescent, drawn as a menu bar template: outlined while the Mac
+// can sleep, filled with a sparkle while Sleepless is keeping it awake.
+
+enum SleeplessIcon {
+    static func image(awake: Bool) -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            draw(awake: awake)
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = awake ? "Sleepless active" : "Sleepless inactive"
+        return img
+    }
+
+    static func draw(awake: Bool) {
+        NSColor.black.set()
+        let moon = crescent(center: NSPoint(x: 8.5, y: 8.5), radius: 6.75,
+                            cutCenter: NSPoint(x: 12.25, y: 11.75), cutRadius: 5.5)
+        if awake {
+            moon.fill()
+            // A four-pointed star: each side curves in toward the center.
+            let s = NSPoint(x: 14.5, y: 14.25), arm: CGFloat = 3.25, waist: CGFloat = 0.9
+            let tips = [NSPoint(x: s.x, y: s.y + arm), NSPoint(x: s.x + arm, y: s.y),
+                        NSPoint(x: s.x, y: s.y - arm), NSPoint(x: s.x - arm, y: s.y)]
+            let sparkle = NSBezierPath()
+            sparkle.move(to: tips[0])
+            for (from, to) in zip(tips, tips.dropFirst() + [tips[0]]) {
+                // Pull each side toward a point just off center, between its two tips.
+                let bend = NSPoint(x: s.x + (from.x + to.x - 2 * s.x) / arm * waist,
+                                   y: s.y + (from.y + to.y - 2 * s.y) / arm * waist)
+                sparkle.curve(to: to, controlPoint1: bend, controlPoint2: bend)
+            }
+            sparkle.fill()
+        } else {
+            moon.lineWidth = 1.5
+            moon.lineJoinStyle = .round
+            moon.stroke()
+        }
+    }
+
+    // A circle with a bite taken out by a second, overlapping circle.
+    private static func crescent(center c1: NSPoint, radius r1: CGFloat,
+                                 cutCenter c2: NSPoint, cutRadius r2: CGFloat) -> NSBezierPath {
+        let dx = c2.x - c1.x, dy = c2.y - c1.y
+        let d = hypot(dx, dy)
+        let toCut = atan2(dy, dx)
+        let a = (r1 * r1 - r2 * r2 + d * d) / (2 * d)   // distance from c1 to the chord between the tips
+        let spread = acos(a / r1)
+        let tip1 = toCut + spread, tip2 = toCut - spread
+        let p1 = NSPoint(x: c1.x + r1 * cos(tip1), y: c1.y + r1 * sin(tip1))
+        let p2 = NSPoint(x: c1.x + r1 * cos(tip2), y: c1.y + r1 * sin(tip2))
+        func degrees(_ p: NSPoint, from c: NSPoint) -> CGFloat { atan2(p.y - c.y, p.x - c.x) * 180 / .pi }
+
+        let path = NSBezierPath()
+        path.move(to: p1)
+        // The outer edge, the long way round away from the bite...
+        path.appendArc(withCenter: c1, radius: r1, startAngle: tip1 * 180 / .pi,
+                       endAngle: tip2 * 180 / .pi + 360, clockwise: false)
+        // ...then back along the inside of the bite.
+        path.appendArc(withCenter: c2, radius: r2, startAngle: degrees(p2, from: c2),
+                       endAngle: degrees(p1, from: c2), clockwise: true)
+        path.close()
+        return path
+    }
+}
+
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var assertionID: IOPMAssertionID = IOPMAssertionID(0)
@@ -184,12 +251,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
 
         if isActive {
-            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
-            if let img = NSImage(systemSymbolName: "cup.and.saucer.fill", accessibilityDescription: "Sleepless active") {
-                button.image = img.withSymbolConfiguration(config) ?? img
-            } else {
-                button.title = "ZZ"
-            }
+            button.image = SleeplessIcon.image(awake: true)
 
             if selectedDuration != nil && remainingSeconds > 0 {
                 button.title = " \(formatTime(remainingSeconds))"
@@ -199,12 +261,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 button.imagePosition = .imageOnly
             }
         } else {
-            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            if let img = NSImage(systemSymbolName: "moon.zzz", accessibilityDescription: "Sleepless inactive") {
-                button.image = img.withSymbolConfiguration(config) ?? img
-            } else {
-                button.title = "zzz"
-            }
+            button.image = SleeplessIcon.image(awake: false)
             button.title = ""
             button.imagePosition = .imageOnly
         }
