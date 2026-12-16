@@ -12,3 +12,6 @@ build/
 
 # macOS
 .DS_Store
+
+# App Store provisioning profiles (download again from developer.apple.com)
+*.provisionprofile

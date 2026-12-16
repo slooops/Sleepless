@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import IOKit.pwr_mgt
+import ServiceManagement
 
 // MARK: - Sleepless Menu Bar App
 // A lightweight menu bar utility that prevents your Mac from sleeping.
@@ -74,7 +75,7 @@ enum SleeplessIcon {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var assertionID: IOPMAssertionID = IOPMAssertionID(0)
     private var hasAssertion = false
@@ -85,6 +86,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     // Menu items we need to update
     private var toggleItem: NSMenuItem!
     private var timerDisplayItem: NSMenuItem!
+    private var loginItem: NSMenuItem!
     private var durationItems: [NSMenuItem] = []
     private var selectedDuration: Int? = nil // nil = infinite
 
@@ -140,11 +142,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
+        loginItem = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        loginItem.target = self
+        menu.addItem(loginItem)
+
         let quitItem = NSMenuItem(title: "Quit Sleepless", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
+        menu.delegate = self
         statusItem.menu = menu
+    }
+
+    // The login item can also be switched off in System Settings, so check each time the menu opens.
+    func menuWillOpen(_ menu: NSMenu) {
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
     // MARK: - Actions
@@ -170,6 +182,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // (restarting the countdown if already active)
         deactivate()
         activate()
+    }
+
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSSound.beep()
+        }
     }
 
     @objc private func quitApp() {

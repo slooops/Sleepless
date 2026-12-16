@@ -11,14 +11,15 @@ cd "$DIR"
 
 APP="build.noindex/Sleepless.app"   # .noindex keeps this copy out of Spotlight, so only the installed one shows up
 BUNDLE_ID="com.jasloop.sleepless"
-VERSION="1.1"
+VERSION="1.2"
+BUILD="1"      # CFBundleVersion: must go up with every App Store upload, even for the same VERSION
 MIN_MACOS="13.0"
 
 echo "Compiling Sleepless..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Compile straight into the bundle so no stray binary is left in the repo.
-swiftc -O -target "$(uname -m)-apple-macos${MIN_MACOS}" -o "$APP/Contents/MacOS/Sleepless" Sleepless.swift -framework AppKit -framework IOKit
+swiftc -O -target "$(uname -m)-apple-macos${MIN_MACOS}" -o "$APP/Contents/MacOS/Sleepless" Sleepless.swift -framework AppKit -framework IOKit -framework ServiceManagement
 
 # --- App icon: compile Sleepless.icon (Icon Composer) — needs full Xcode, skipped otherwise ---
 ICON_KEY=""
@@ -49,7 +50,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key>
     <string>${BUNDLE_ID}</string>
     <key>CFBundleVersion</key>
-    <string>${VERSION}</string>
+    <string>${BUILD}</string>
     <key>CFBundleShortVersionString</key>
     <string>${VERSION}</string>
     <key>CFBundleExecutable</key>
@@ -62,6 +63,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
 ${ICON_KEY}</dict>
 </plist>
 PLIST
@@ -69,11 +74,10 @@ PLIST
 # --- Clean xattrs + ad-hoc sign (creates the _CodeSignature seal Gatekeeper needs) ---
 echo "Signing (ad-hoc)..."
 xattr -cr "$APP"
-codesign --force --sign - "$APP"
+codesign --force --sign - --entitlements Sleepless.entitlements "$APP"   # sandboxed, as on the App Store
 codesign --verify --strict "$APP" && echo "  signature valid"
 
 echo ""
 echo "Built $APP  (ad-hoc signed$( [ -n "$ICON_KEY" ] && echo ", with icon" ))"
 echo ""
 echo "To install:  rm -rf /Applications/Sleepless.app && cp -R $APP /Applications/"
-echo "Login item:  System Settings > General > Login Items > add Sleepless"

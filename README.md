@@ -8,16 +8,17 @@ A tiny macOS menu bar app that keeps your Mac awake. No Electron, no dependencie
 
 ## Features
 
-- **Menu bar icon** — moon (inactive) / coffee cup (active)
-- **Timed or infinite** — 30min, 1hr, 2hr, 4hr, 8hr, or forever
+- **Menu bar icon** — outlined crescent (inactive) / filled crescent with a star (active)
+- **One click** — pick 30min, 1hr, 2hr, 4hr, 8hr, or forever and it starts
 - **Countdown in menu bar** — see remaining time at a glance
 - **Native API** — uses `IOPMAssertion` (same API as `caffeinate`)
 - **App Store compatible** — no subprocess spawning, fully sandboxed
+- **Launch at login** — toggle it from the menu
 - **~120 KB** — single Swift file, compiles in seconds
 
 ## Install
 
-### From source (recommended)
+Download it from [slooops.com/sleepless](https://slooops.com/sleepless/), or build it from source:
 
 ```bash
 git clone https://github.com/slooops/Sleepless.git
@@ -25,10 +26,6 @@ cd Sleepless
 ./build.sh
 cp -R build.noindex/Sleepless.app /Applications/
 ```
-
-### Start on login
-
-System Settings > General > Login Items > click `+` > select Sleepless
 
 ## How it works
 

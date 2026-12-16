@@ -16,12 +16,12 @@ MIN_MACOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Co
 echo "Compiling universal binary..."
 TMP="$(mktemp -d)"
 for ARCH in arm64 x86_64; do
-  swiftc -O -target "${ARCH}-apple-macos${MIN_MACOS}" -o "$TMP/$ARCH" Sleepless.swift -framework AppKit -framework IOKit
+  swiftc -O -target "${ARCH}-apple-macos${MIN_MACOS}" -o "$TMP/$ARCH" Sleepless.swift -framework AppKit -framework IOKit -framework ServiceManagement
 done
 lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$BIN"
 
 echo "Signing (Developer ID)..."
-codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+codesign --force --options runtime --timestamp --entitlements Sleepless.entitlements --sign "$IDENTITY" "$APP"
 codesign --verify --strict "$APP"
 
 echo "Notarizing..."
