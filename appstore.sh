@@ -2,7 +2,7 @@
 # Build Sleepless.pkg for the Mac App Store: universal, sandboxed, signed for App Store distribution.
 # Upload the result with Apple's Transporter app. Needs, once:
 #   - "Apple Distribution" and "Mac Installer Distribution" certificates in the login keychain
-#   - a Mac App Store provisioning profile for com.jasloop.sleepless, saved as AppStore/Sleepless.provisionprofile
+#   - a Mac App Store provisioning profile for com.slooops.sleepless, saved as AppStore/Sleepless.provisionprofile
 # Bump BUILD in build.sh before every upload.
 set -euo pipefail
 

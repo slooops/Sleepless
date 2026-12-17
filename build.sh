@@ -10,7 +10,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 
 APP="build.noindex/Sleepless.app"   # .noindex keeps this copy out of Spotlight, so only the installed one shows up
-BUNDLE_ID="com.jasloop.sleepless"
+BUNDLE_ID="com.slooops.sleepless"
 VERSION="1.2"
 BUILD="1"      # CFBundleVersion: must go up with every App Store upload, even for the same VERSION
 MIN_MACOS="13.0"
